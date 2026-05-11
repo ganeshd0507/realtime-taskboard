@@ -32,31 +32,56 @@ public class WebSocketEventHandler extends TextWebSocketHandler {
     }
 
     @Override
-    public void afterConnectionEstablished(WebSocketSession session) throws Exception {
-        UUID boardId = extractBoardId(session);
-        if (boardId != null) {
-            boardSessions.computeIfAbsent(boardId, k -> new CopyOnWriteArraySet<>()).add(session);
-            sessionBoardMap.put(session.getId(), boardId);
-            log.info("WebSocket connected: session={}, board={}", session.getId(), boardId);
-        } else {
-            log.warn("WebSocket connection without boardId, session={}", session.getId());
+public void afterConnectionEstablished(WebSocketSession session) throws Exception {
+
+    if (!session.isOpen()) {
+        return;
+    }
+
+    UUID boardId = extractBoardId(session);
+
+    if (boardId != null) {
+        boardSessions
+                .computeIfAbsent(boardId, k -> new CopyOnWriteArraySet<>())
+                .add(session);
+
+        sessionBoardMap.put(session.getId(), boardId);
+
+        log.info("WebSocket connected: session={}, board={}",
+                session.getId(),
+                boardId);
+    } else {
+        log.warn("WebSocket connection without boardId, session={}",
+                session.getId());
+    }
+}
+
+   @Override
+public void afterConnectionClosed(WebSocketSession session,
+                                  CloseStatus status) throws Exception {
+
+    if (!session.isOpen()) {
+        log.info("Session already closed: {}", session.getId());
+    }
+
+    UUID boardId = sessionBoardMap.remove(session.getId());
+
+    if (boardId != null) {
+        Set<WebSocketSession> sessions = boardSessions.get(boardId);
+
+        if (sessions != null) {
+            sessions.remove(session);
+
+            if (sessions.isEmpty()) {
+                boardSessions.remove(boardId);
+            }
         }
     }
 
-    @Override
-    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {
-        UUID boardId = sessionBoardMap.remove(session.getId());
-        if (boardId != null) {
-            Set<WebSocketSession> sessions = boardSessions.get(boardId);
-            if (sessions != null) {
-                sessions.remove(session);
-                if (sessions.isEmpty()) {
-                    boardSessions.remove(boardId);
-                }
-            }
-        }
-        log.info("WebSocket disconnected: session={}, status={}", session.getId(), status);
-    }
+    log.info("WebSocket disconnected: session={}, status={}",
+            session.getId(),
+            status);
+}
 
     @EventListener
     public void handleTaskEvent(TaskEvent event) {
