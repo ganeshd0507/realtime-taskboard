@@ -133,7 +133,7 @@ export function BoardList({ onSelectBoard }: BoardListProps) {
         <Card className="text-center p-8">
           <CardContent>
             <LayoutDashboard className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-            <p className="text-muted-foreground mb-4">No boards yet. Create your first board to get started!</p>
+            <p className="text-muted-foreground mb-4">No boards yet.</p>
             <Button onClick={() => setIsDialogOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
               Create Your First Board
